@@ -1,0 +1,8 @@
+[toolchain]
+channel = "nightly"
+
+[build]
+target = "armv6-none-eabihf"
+
+[unstable]
+build-std = ["core", "alloc"]

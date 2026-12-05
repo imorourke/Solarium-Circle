@@ -1,0 +1,7 @@
+*.d
+*.o
+*.img
+*.lst
+*.map
+*.elf
+jibcomputer.h
