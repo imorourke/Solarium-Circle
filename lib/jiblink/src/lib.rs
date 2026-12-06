@@ -2,11 +2,13 @@
 
 extern crate alloc;
 
-mod circle;
+/// cbindgen:ignore
+mod embed;
+
+/// cbindgen:ignore
 mod rtc_timer_dev;
 
 use alloc::{boxed::Box, rc::Rc, vec, vec::Vec};
-use circle::CircleAllocator;
 use core::{cell::RefCell, slice};
 use jib_computer_defs::{
     BOOTLOADER_START_ADDR, ComputerPram, DEVICE_HD_START_ADDR, DEVICE_START_ADDR, INIT_RO_LEN,
@@ -21,9 +23,6 @@ use jib_cpu::{
 };
 
 use crate::rtc_timer_dev::RtcTimerDevice;
-
-#[global_allocator]
-static GLOBAL_ALLOCATOR: CircleAllocator = CircleAllocator;
 
 #[cfg(not(test))]
 #[panic_handler]
@@ -47,7 +46,7 @@ fn panic(info: &core::panic::PanicInfo) -> ! {
 pub struct Computer {
     cpu: jib_cpu::cpu::Processor,
     serial_io: Rc<RefCell<jib_cpu::device::SerialInputOutputDevice>>,
-    os_image: Rc<RefCell<jib_cpu::device::BlockDevice>>,
+    //os_image: Rc<RefCell<jib_cpu::device::BlockDevice>>,
 }
 
 impl Computer {
@@ -119,7 +118,7 @@ impl Computer {
         Self {
             cpu,
             serial_io,
-            os_image,
+            //os_image,
         }
     }
 }

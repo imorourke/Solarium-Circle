@@ -24,7 +24,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "jib_computer"
+name = "jiblink"
 version = "0.1.0"
 dependencies = [
  "jib-computer-defs",

@@ -15,7 +15,6 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 //
 #include "kernel.h"
-#include "jibcomputer.h"
 
 #include <errno.h>
 #include <math.h>
@@ -27,7 +26,6 @@
 
 #include <circle/timer.h>
 
-
 CKernel::CKernel(void) : CStdlibAppStdio("jib") {
   mActLED.Blink(5); // show we are alive
 }
@@ -35,15 +33,15 @@ CKernel::CKernel(void) : CStdlibAppStdio("jib") {
 extern "C" void write_to_log(const char *msg) { printf("%s\n", msg); }
 
 std::vector<uint8_t> CKernel::read_file(const std::string &name) {
-  FILE *fp = fopen(name.c_str(), "r");
+  FILE *fp = fopen(name.c_str(), "rb");
   if (fp != nullptr) {
     // Attempt to find the file size
     if (0 != fseek(fp, 0, SEEK_END)) {
       mLogger.Write(GetKernelName(), LogPanic, "Cannot seek to end");
     }
 
-    fpos_t pos;
-    if (0 != fgetpos(fp, &pos)) {
+    auto pos = ftell(fp);
+    if (pos < 0) {
       mLogger.Write(GetKernelName(), LogPanic, "Unable to get file size");
     }
 
@@ -68,9 +66,7 @@ std::vector<uint8_t> CKernel::read_file(const std::string &name) {
   }
 }
 
-uint64_t circle_get_micros() {
-    return CTimer::GetClockTicks64();
-}
+uint64_t circle_get_micros() { return CTimer::GetClockTicks64(); }
 
 CStdlibApp::TShutdownMode CKernel::Run(void) {
   auto os_data = read_file("cbos/cbos.img");

@@ -6,10 +6,10 @@ include ../lib/circle-stdlib/Config.mk
 
 OBJS	= main.o kernel.o
 
-JIB_DIR = ../lib/jib
-JIB_OBJ = $(JIB_DIR)/target/armv6-none-eabihf/debug/libjib_computer.a
-JIB_SRC = $(JIB_DIR)/src/circle.rs $(JIB_DIR)/src/lib.rs $(JIB_DIR)/Cargo.toml $(JIB_DIR)/Cargo.lock
-JIB_HDR = jibcomputer.h
+JIB_DIR = ../lib/jiblink
+JIB_OBJ = $(JIB_DIR)/target/armv6-none-eabihf/debug/libjiblink.a
+JIB_SRC = $(JIB_DIR)/src/embed.rs $(JIB_DIR)/src/lib.rs $(JIB_DIR)/src/rtc_timer_dev.rs $(JIB_DIR)/Cargo.toml $(JIB_DIR)/Cargo.lock
+JIB_HDR = jiblink.h
 
 include $(CIRCLEHOME)/Rules.mk
 
@@ -19,7 +19,7 @@ LIBS := $(CIRCLE_STDLIB_LIBS)
 EXTRALIBS += $(JIB_OBJ)
 
 $(JIB_OBJ): $(JIB_SRC)
-	cd $(JIB_DIR) && cargo build
+	cd $(JIB_DIR) && cargo +nightly build -Zbuild-std=core,alloc --target armv6-none-eabihf
 
 $(JIB_HDR): $(JIB_OBJ)
 	cbindgen --output $(JIB_HDR) $(JIB_DIR)

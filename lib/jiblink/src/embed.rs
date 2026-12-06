@@ -3,14 +3,14 @@ use core::{
     ffi::c_void,
 };
 
-pub struct CircleAllocator;
+struct EmbedAllocator;
 
 unsafe extern "C" {
     fn malloc(size: usize) -> *mut c_void;
     fn free(ptr: *mut c_void);
 }
 
-unsafe impl GlobalAlloc for CircleAllocator {
+unsafe impl GlobalAlloc for EmbedAllocator {
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
         unsafe { malloc(layout.size()) as *mut u8 }
     }
@@ -19,3 +19,6 @@ unsafe impl GlobalAlloc for CircleAllocator {
         unsafe { free(ptr as *mut c_void) }
     }
 }
+
+#[global_allocator]
+static GLOBAL_ALLOCATOR: EmbedAllocator = EmbedAllocator;

@@ -17,7 +17,7 @@
 #ifndef _kernel_h
 #define _kernel_h
 
-#include "jibcomputer.h"
+#include "jiblink.h"
 #include <circle_stdlib_app.h>
 #include <string>
 #include <vector>
@@ -29,9 +29,10 @@ public:
   TShutdownMode Run(void);
 
 private:
-std::vector<uint8_t> read_file(const std::string &name);
+  std::vector<uint8_t> read_file(const std::string &name);
 
-    private : Computer *cpu;
+private:
+  Computer *cpu;
 };
 
 #endif
