@@ -15,32 +15,52 @@
 // along with this program.  If not, see <http://www.gnu.org/licenses/>.
 //
 #include "kernel.h"
+#include "jiblink.h"
 
-#include <errno.h>
-#include <iostream>
-#include <math.h>
-#include <stdio.h>
-#include <stdlib.h>
 #include <array>
 #include <dirent.h>
+#include <errno.h>
+#include <fstream>
+#include <iostream>
+#include <math.h>
+#include <memory>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <vector>
 
 #include <circle/timer.h>
 
-CKernel::CKernel()
-    : CStdlibAppStdio("jib") {
-  mActLED.Blink(5);
-}
+CKernel::CKernel() : CStdlibAppStdio("jib") { mActLED.Blink(5); }
 
 static CKernel *s_kernel{};
 
-uint64_t circle_get_micros() { return CTimer::GetClockTicks64(); }
+extern "C" uint64_t get_micros() { return CTimer::GetClockTicks64(); }
+
+extern "C" uint64_t get_millis() { return get_micros() / 1000; }
+
+extern "C" ComputerTimestamp get_timestamp() {
+  if (s_kernel) {
+    auto val = s_kernel->GetTime();
+
+    ComputerTimestamp ts{};
+    ts.year = val.GetYear();
+    ts.month = val.GetMonth();
+    ts.day0 = val.GetMonthDay();
+    ts.hour = val.GetHours();
+    ts.minute = val.GetMinutes();
+    ts.second = val.GetSeconds();
+    ts.timestamp_millis = get_millis() % 1000;
+
+    return ts;
+  } else {
+    return {};
+  }
+}
 
 extern "C" void write_to_log(const char *msg) { printf("%s\n", msg); }
 
-extern "C" void clear_screen() {
-    s_kernel->ClearScreen();
-}
+extern "C" void clear_screen() { s_kernel->ClearScreen(); }
 
 std::vector<uint8_t> CKernel::read_file(const std::string &name) {
   FILE *fp = fopen(name.c_str(), "rb");
@@ -77,8 +97,17 @@ std::vector<uint8_t> CKernel::read_file(const std::string &name) {
 }
 
 void CKernel::ClearScreen() {
-    mScreen.Initialize();
+  const static std::string clear_cmd = "\x1b[H\x1b[J";
+  mScreen.Write(clear_cmd.c_str(), clear_cmd.size());
 }
+
+CTime CKernel::GetTime() {
+  CTime time;
+  time.Set(mTimer.GetTime());
+  return time;
+}
+
+void CKernel::WriteChar(char c) { mConsole.Write(&c, 1); }
 
 CStdlibApp::TShutdownMode CKernel::Run() {
   auto os_data = read_file("cbos/cbos.img");
@@ -94,16 +123,22 @@ CStdlibApp::TShutdownMode CKernel::Run() {
   mLogger.Write(GetKernelName(), LogNotice, "Jib CPU Initialized");
 
   mScreen.Initialize();
+
+  int ppincr = 0;
   std::array<uint8_t, 256> input_buffer{};
 
   while (true) {
-    mConsole.UpdatePlugAndPlay();
+    ppincr += 1;
+    if (ppincr >= 200) {
+      mConsole.UpdatePlugAndPlay();
+      ppincr = 0;
+    }
 
     int num_in = mConsole.Read(input_buffer.data(), input_buffer.size());
     if (num_in > 0) {
-        for (int i = 0; i < num_in; ++i) {
-            jib_serial_put(cpu, input_buffer[i]);
-        }
+      for (int i = 0; i < num_in; ++i) {
+        jib_serial_put(cpu, input_buffer[i]);
+      }
     }
 
     const auto res = jib_step_many(cpu, 1024);
@@ -111,18 +146,12 @@ CStdlibApp::TShutdownMode CKernel::Run() {
       mLogger.Write(GetKernelName(), LogPanic, "CPU error");
     }
 
-    bool any_written = false;
     uint8_t val;
-    char c;
-    static_assert(sizeof(c) == sizeof(val), "mismatch in data sizes");
+    static_assert(sizeof(char) == sizeof(val), "mismatch in data sizes");
     for (int i = 0; i < 1000 && jib_serial_get(cpu, &val) > 0; ++i) {
-      memcpy(&c, &val, sizeof(c));
-      mConsole.Write(&c, 1);
-      any_written = true;
-    }
-
-    if (any_written) {
-      //fflush(stdout);
+      char c;
+      memcpy(&c, &val, sizeof(val));
+      WriteChar(c);
     }
   }
 

@@ -16,16 +16,32 @@
 
 extern "C" void write_to_log(const char *msg) { std::cerr << msg << '\n'; }
 
-extern "C" void clear_screen() {
-  // Do Nothing
-}
+extern "C" void clear_screen() { system("clear"); }
 
 static const auto INIT_TIME = std::chrono::system_clock::now();
 
-extern "C" uint64_t circle_get_micros() {
+extern "C" uint64_t get_micros() {
   return std::chrono::duration_cast<std::chrono::microseconds>(
-             INIT_TIME - std::chrono::system_clock::now())
+             std::chrono::system_clock::now() - INIT_TIME)
       .count();
+}
+
+extern "C" uint64_t get_millis() { return get_micros() / 1000; }
+
+extern "C" ComputerTimestamp get_timestamp() {
+  std::time_t t1 = std::time(nullptr);
+  auto result = gmtime(&t1);
+
+  ComputerTimestamp ts{};
+  ts.year = result->tm_year + 1900;
+  ts.month = result->tm_mon + 1;
+  ts.day0 = result->tm_mday;
+  ts.hour = result->tm_hour;
+  ts.minute = result->tm_min;
+  ts.second = result->tm_sec;
+  ts.timestamp_millis = 0;
+
+  return ts;
 }
 
 static std::vector<uint8_t> read_file(const std::string &name) {

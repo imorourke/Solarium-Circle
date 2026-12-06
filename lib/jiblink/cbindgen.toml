@@ -1,2 +1,2 @@
 language = "C++"
-include_guard = "JIB_COMPUTER_H"
+include_guard = "JIBLINK_H"

@@ -3,11 +3,7 @@ use jib_cpu::{
     memory::{MemorySegment, MemorySegmentError},
 };
 
-use crate::ComputerTimestamp;
-
-unsafe extern "C" {
-    fn circle_get_micros() -> u64;
-}
+use crate::{current_time, get_timestamp};
 
 #[derive(Default)]
 pub struct RtcClockDevice;
@@ -22,8 +18,8 @@ impl MemorySegment for RtcClockDevice {
             Ok(self.device_type().get_device_id().to_be_bytes()[offset as usize])
         } else {
             let index = offset - DEVICE_ID_SIZE;
-            let time = ComputerTimestamp::default();
-            let elapsed = (unsafe { circle_get_micros() } / 1000) as u32;
+            let time = unsafe { get_timestamp() };
+            let elapsed = current_time().as_millis() as u32;
             match index {
                 0 => Ok((time.year as i16).to_be_bytes()[0]),
                 1 => Ok((time.year as i16).to_be_bytes()[1]),

@@ -8,7 +8,7 @@ OBJS	= main.o kernel.o
 
 JIB_DIR = ../lib/jiblink
 JIB_OBJ = $(JIB_DIR)/target/armv6-none-eabihf/release/libjiblink.a
-JIB_SRC = $(JIB_DIR)/src/embed.rs $(JIB_DIR)/src/lib.rs $(JIB_DIR)/src/rtc_timer_dev.rs $(JIB_DIR)/Cargo.toml $(JIB_DIR)/Cargo.lock
+JIB_SRC = $(JIB_DIR)/src/embed.rs $(JIB_DIR)/src/lib.rs $(JIB_DIR)/src/rtc_timer_dev.rs $(JIB_DIR)/src/rtc_clock_dev.rs $(JIB_DIR)/Cargo.toml $(JIB_DIR)/Cargo.lock $(JIB_DIR)/cbindgen.toml
 JIB_HDR = jiblink.h
 
 include $(CIRCLEHOME)/Rules.mk

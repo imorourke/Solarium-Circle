@@ -19,6 +19,7 @@
 
 #include "jiblink.h"
 #include <circle/usb/usbhcidevice.h>
+#include <circle/timer.h>
 #include <circle_stdlib_app.h>
 #include <string>
 #include <vector>
@@ -30,6 +31,9 @@ public:
   TShutdownMode Run();
 
   void ClearScreen();
+  CTime GetTime();
+
+  void WriteChar(char c);
 
 private:
   std::vector<uint8_t> read_file(const std::string &name);

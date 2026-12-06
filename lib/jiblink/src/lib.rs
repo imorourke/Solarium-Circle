@@ -9,7 +9,7 @@ mod rtc_clock_dev;
 mod rtc_timer_dev;
 
 use alloc::{boxed::Box, rc::Rc, vec, vec::Vec};
-use core::{cell::RefCell, slice};
+use core::{cell::RefCell, slice, time::Duration};
 use jib_computer_defs::{
     BOOTLOADER_START_ADDR, ComputerPram, DEVICE_HD_START_ADDR, DEVICE_START_ADDR, INIT_RO_LEN,
     MEMORY_RW_SIZE, MEMORY_TOP,
@@ -43,16 +43,6 @@ fn panic(info: &core::panic::PanicInfo) -> ! {
     loop {}
 }
 
-unsafe extern "C" {
-    fn clear_screen();
-}
-
-pub struct Computer {
-    cpu: jib_cpu::cpu::Processor,
-    serial_io: Rc<RefCell<jib_cpu::device::SerialInputOutputDevice>>,
-    //os_image: Rc<RefCell<jib_cpu::device::BlockDevice>>,
-}
-
 #[repr(C)]
 #[derive(Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct ComputerTimestamp {
@@ -63,7 +53,22 @@ pub struct ComputerTimestamp {
     minute: u32,
     second: u32,
     timestamp_millis: u32,
-    elapsed: u64,
+}
+
+unsafe extern "C" {
+    fn clear_screen();
+    fn get_micros() -> u64;
+    fn get_timestamp() -> ComputerTimestamp;
+}
+
+fn current_time() -> Duration {
+    Duration::from_micros(unsafe { get_micros() })
+}
+
+pub struct Computer {
+    cpu: jib_cpu::cpu::Processor,
+    serial_io: Rc<RefCell<jib_cpu::device::SerialInputOutputDevice>>,
+    //os_image: Rc<RefCell<jib_cpu::device::BlockDevice>>,
 }
 
 impl Computer {

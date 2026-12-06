@@ -5,13 +5,7 @@ use jib_cpu::{
     memory::{MemorySegment, MemorySegmentError},
 };
 
-unsafe extern "C" {
-    fn circle_get_micros() -> u64;
-}
-
-fn current_time() -> Duration {
-    Duration::from_micros(unsafe { circle_get_micros() })
-}
+use crate::current_time;
 
 #[derive(Default)]
 pub struct RtcTimerDevice {
