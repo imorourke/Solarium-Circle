@@ -1,0 +1,137 @@
+W15000
+Cecho Hello from CB/OS!
+W1000
+C?
+W2000
+Cdate
+W1000
+Cls
+W1000
+Cmem
+W2000
+Cclear
+W500
+Ccd samples
+W1000
+Cmem
+W500
+Chello
+W500
+Chello_mem
+W500
+Chello_leak
+W500
+Cmem
+W1000
+Cclear
+W500
+Cmem
+W500
+Cgc off
+W500
+Chello_leak
+W500
+Chello_leak
+W500
+Chello_leak
+W500
+Chello_leak
+W500
+Chello_leak
+W500
+Ctime hello_leak
+W500
+Cmem
+W5000
+Cgc
+W1000
+Cmem
+W5000
+Cgc on
+W500
+Ccd
+W500
+Cclear
+W500
+Cls bin
+W500
+Cls test
+W3000
+Cnm test/math_test
+W5000
+Ctest/math_test
+W5000
+Cclear
+W500
+Ccd home
+W500
+Cls
+W1000
+Ccat hello.txt
+W1000
+Cscript.run
+W5000
+Cclear
+W500
+Cchmod -x script.run
+W500
+Cscript.run
+W1000
+Cchmod +x script.run
+W500
+Cscript.run
+W1000
+Ccd
+W500
+Cclear
+W500
+Cls
+W500
+Cnm boot.bin
+W10000
+Cclear
+W500
+Cnm samples/hello_mem
+W8000
+Cclear
+W500
+Ctime cp src/std stdsrc
+W10000
+Cls stdsrc
+W2000
+Ctime rm stdsrc
+W2000
+Crm test src samples boot_dbg.bin
+W10000
+Creset
+W10000
+Cls
+W500
+Cpwd
+W500
+Cclear
+W500
+Cstat home/hello.txt
+W1000
+Ccp home/hello.txt file_a.txt
+W500
+Cstat file_a.txt
+W1500
+Ctouch file_a.txt file_b.txt
+W500
+Cstat file_a.txt
+W1000
+Cstat file_b.txt
+W1000
+Ccp file_a.txt file_b.txt
+W500
+Cstat file_a.txt
+W1000
+Cstat file_b.txt
+W1000
+Cdate
+W10000
+Crm file_a.txt file_b.txt
+W500
+Cclear
+W5000

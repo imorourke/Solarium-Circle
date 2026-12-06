@@ -31,9 +31,20 @@
 
 #include <circle/timer.h>
 
+#ifdef USE_AUTO_CMD
+#include "auto_cmd.h"
+#endif
+
 CKernel::CKernel() : CStdlibAppStdio("jib") { mActLED.Blink(5); }
 
 static CKernel *s_kernel{};
+
+#ifdef USE_AUTO_CMD
+void auto_cmd_put_char(char c) {
+  if (s_kernel)
+    s_kernel->WriteChar(c);
+}
+#endif
 
 extern "C" uint64_t get_micros() { return CTimer::GetClockTicks64(); }
 
@@ -127,12 +138,21 @@ CStdlibApp::TShutdownMode CKernel::Run() {
   int ppincr = 0;
   std::array<uint8_t, 256> input_buffer{};
 
+#ifdef USE_AUTO_CMD
+  auto auto_state =
+      auto_cmd_state_t(auto_cmd_state_t::read_input_commands("jib_cmds.txt"));
+#endif
+
   while (true) {
     ppincr += 1;
     if (ppincr >= 200) {
       mConsole.UpdatePlugAndPlay();
       ppincr = 0;
     }
+
+#ifdef USE_AUTO_CMD
+    auto_state.update(cpu);
+#endif
 
     int num_in = mConsole.Read(input_buffer.data(), input_buffer.size());
     if (num_in > 0) {

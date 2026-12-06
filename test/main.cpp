@@ -14,6 +14,12 @@
 
 #include "jiblink.h"
 
+#ifdef USE_AUTO_CMD
+#include "../src/auto_cmd.h"
+
+void auto_cmd_put_char(char c) { std::cout << c; }
+#endif
+
 extern "C" void write_to_log(const char *msg) { std::cerr << msg << '\n'; }
 
 extern "C" void clear_screen() { system("clear"); }
@@ -105,7 +111,19 @@ int main() {
   std::cout << "Initial Position: 0x" << std::hex << jib_current_pos(c) << '\n';
   uint32_t last_pos = jib_current_pos(c);
 
+#ifdef USE_AUTO_CMD
+  auto auto_state =
+      auto_cmd_state_t(auto_cmd_state_t::read_input_commands("jib_cmds.txt"));
+
+  std::cout << "Read " << std::dec << auto_state.commands.size()
+            << " commands over " << static_cast<int>(auto_state.total_time()) << " msec\n";
+#endif
+
   for (int i = 0; true; ++i) {
+#ifdef USE_AUTO_CMD
+    auto_state.update(c);
+#endif
+
     while (is_input_available()) {
       std::string str;
       std::getline(std::cin, str);
