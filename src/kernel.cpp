@@ -122,7 +122,7 @@ CStdlibApp::TShutdownMode CKernel::Run() {
 
   mLogger.Write(GetKernelName(), LogNotice, "Jib CPU Initialized");
 
-  mScreen.Initialize();
+  ClearScreen();
 
   int ppincr = 0;
   std::array<uint8_t, 256> input_buffer{};
