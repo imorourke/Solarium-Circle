@@ -18,6 +18,7 @@
 #define _kernel_h
 
 #include "jiblink.h"
+#include <circle/usb/usbhcidevice.h>
 #include <circle_stdlib_app.h>
 #include <string>
 #include <vector>
@@ -31,8 +32,11 @@ public:
 private:
   std::vector<uint8_t> read_file(const std::string &name);
 
+  static void KeyPressedHandler(const char *pString);
+
 private:
   Computer *cpu;
+  CUSBHCIDevice m_USBHCI;
 };
 
 #endif

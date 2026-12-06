@@ -12,7 +12,7 @@ $(JIB_HDR): $(JIB_SRC)
 	cbindgen --output $(JIB_HDR) $(JIB_DIR)
 
 $(EXE_NAME): $(JIB_OBJ) $(JIB_HDR) $(SRC)
-	g++ -o $(EXE_NAME) $(SRC) $(JIB_OBJ)
+	g++ -g -o $(EXE_NAME) $(SRC) $(JIB_OBJ)
 
 $(JIB_OBJ): $(JIB_SRC)
 	cd $(JIB_DIR) && cargo +nightly build -Zbuild-std=core,alloc

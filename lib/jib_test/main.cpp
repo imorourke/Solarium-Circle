@@ -1,20 +1,26 @@
 #include <chrono>
 #include <cstdint>
 #include <iostream>
+#include <ostream>
+#include <poll.h>
 #include <stdexcept>
 #include <stdio.h>
 #include <string.h>
 #include <string>
+#include <sys/poll.h>
+#include <sys/select.h>
+#include <unistd.h>
 #include <vector>
 
 #include "jiblink.h"
 
 extern "C" void write_to_log(const char *msg) { std::cerr << msg << '\n'; }
 
+static const auto INIT_TIME = std::chrono::system_clock::now();
+
 extern "C" uint64_t circle_get_micros() {
-  static const auto init = std::chrono::system_clock::now();
-  auto current = std::chrono::system_clock::now();
-  return std::chrono::duration_cast<std::chrono::microseconds>(init - current)
+  return std::chrono::duration_cast<std::chrono::microseconds>(
+             INIT_TIME - std::chrono::system_clock::now())
       .count();
 }
 
@@ -23,32 +29,47 @@ static std::vector<uint8_t> read_file(const std::string &name) {
   if (fp != nullptr) {
     // Attempt to find the file size
     if (0 != fseek(fp, 0, SEEK_END)) {
+      fclose(fp);
       throw std::runtime_error("unable to get seek in file");
     }
 
     auto pos = ftell(fp);
     if (pos < 0) {
+      fclose(fp);
       throw std::runtime_error("Unable to get file size");
     }
 
     if (0 != fseek(fp, 0, SEEK_SET)) {
+      fclose(fp);
       throw std::runtime_error("Cannot seek to beginning");
     }
 
     std::vector<uint8_t> data_vals(pos);
     auto res = fread(data_vals.data(), 1, pos, fp);
     if (static_cast<int>(res) != pos) {
+      fclose(fp);
       throw std::runtime_error("Unable to read full file data");
     }
 
     if (0 != fclose(fp)) {
+      fclose(fp);
       throw std::runtime_error("Cannot close file");
     }
+
+    std::cout << "Loaded " << name << " with size " << data_vals.size() << '\n';
 
     return data_vals;
   } else {
     throw std::runtime_error("Cannot open file");
   }
+}
+
+bool is_input_available() {
+  struct pollfd fds{};
+  fds.fd = STDIN_FILENO;
+  fds.events = POLLIN;
+
+  return poll(&fds, 1, 0) > 0;
 }
 
 int main() {
@@ -64,20 +85,33 @@ int main() {
   std::cout << "Initial Position: 0x" << std::hex << jib_current_pos(c) << '\n';
   uint32_t last_pos = jib_current_pos(c);
 
-  for (int i = 0; i < 10000; ++i) {
+  for (int i = 0; true; ++i) {
+    while (is_input_available()) {
+      std::string str;
+      std::getline(std::cin, str);
+
+      for (const auto ch : str) {
+        uint8_t inval{};
+        memcpy(&inval, &ch, sizeof(inval));
+        if (jib_serial_put(c, inval) != 0) {
+          throw std::runtime_error("error putting character");
+        }
+      }
+
+      if (jib_serial_put(c, static_cast<uint8_t>('\n')) != 0) {
+        throw std::runtime_error("error putting character");
+      }
+    }
+
     if (0 != jib_step(c)) {
       throw std::runtime_error("Error stepping CPU");
     }
 
     const auto current_pos = jib_current_pos(c);
 
-    std::cout << "CPU[" << i << "] = 0x" << std::hex << current_pos << '\n';
+    // std::cout << "CPU[" << i << "] = 0x" << std::hex << current_pos << '\n';
 
-    if (last_pos == current_pos) {
-      throw std::runtime_error("duplicate position detected!!!");
-    }
-    last_pos = current_pos;
-
+    bool any_written = false;
     uint8_t raw_char;
     for (int j = 0; j < 100 && jib_serial_get(c, &raw_char) > 0; ++j) {
       char cval;
@@ -85,6 +119,10 @@ int main() {
       static_assert(sizeof(cval) == sizeof(raw_char),
                     "invalid sizing provided");
       std::cout << cval;
+      any_written = true;
+    }
+    if (any_written) {
+      std::cout << std::flush;
     }
   }
 

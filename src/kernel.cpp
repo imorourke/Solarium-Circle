@@ -17,16 +17,18 @@
 #include "kernel.h"
 
 #include <errno.h>
+#include <iostream>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
-
+#include <array>
 #include <dirent.h>
 #include <string.h>
 
 #include <circle/timer.h>
 
-CKernel::CKernel(void) : CStdlibAppStdio("jib") {
+CKernel::CKernel(void)
+    : CStdlibAppStdio("jib"), m_USBHCI(&mInterrupt, &mTimer) {
   mActLED.Blink(5); // show we are alive
 }
 
@@ -68,9 +70,30 @@ std::vector<uint8_t> CKernel::read_file(const std::string &name) {
 
 uint64_t circle_get_micros() { return CTimer::GetClockTicks64(); }
 
+static CKernel *s_kernel{};
+void CKernel::KeyPressedHandler(const char *pString) {
+  if (!s_kernel) {
+    return;
+  }
+
+  while (*pString) {
+    uint8_t var;
+    memcpy(&var, pString, sizeof(var));
+    if (0 != jib_serial_put(s_kernel->cpu, var)) {
+      s_kernel->mLogger.Write(s_kernel->GetKernelName(), LogError,
+                              "Unable add character");
+    } else {
+      putchar(*pString);
+      fflush(stdin);
+    }
+    ++pString;
+  }
+}
+
 CStdlibApp::TShutdownMode CKernel::Run(void) {
   auto os_data = read_file("cbos/cbos.img");
   auto bootloader_data = read_file("cbos/bootloader.bin");
+  s_kernel = this;
 
   cpu = jib_new(os_data.data(), os_data.size(), bootloader_data.data(),
                 bootloader_data.size());
@@ -80,18 +103,46 @@ CStdlibApp::TShutdownMode CKernel::Run(void) {
 
   mLogger.Write(GetKernelName(), LogNotice, "Jib CPU Initialized");
 
+  /*
+CUSBKeyboardDevice *pKeyboard =
+  (CUSBKeyboardDevice *)mDeviceNameService.GetDevice("ukbd1", FALSE);
+if (pKeyboard != nullptr) {
+pKeyboard->RegisterKeyPressedHandler(KeyPressedHandler);
+} else {
+mLogger.Write(GetKernelName(), LogWarning, "No keyboard found");
+}
+*/
+
+  mScreen.Initialize();
+  std::array<uint8_t, 256> input_buffer{};
+
   while (true) {
-    auto res = jib_step(cpu);
+    mConsole.UpdatePlugAndPlay();
+
+    int num_in = mConsole.Read(input_buffer.data(), input_buffer.size());
+    if (num_in > 0) {
+        for (int i = 0; i < num_in; ++i) {
+            jib_serial_put(cpu, input_buffer[i]);
+        }
+    }
+
+    const auto res = jib_step_many(cpu, 1024);
     if (res != 0) {
       mLogger.Write(GetKernelName(), LogPanic, "CPU error");
     }
 
+    bool any_written = false;
     uint8_t val;
     char c;
     static_assert(sizeof(c) == sizeof(val), "mismatch in data sizes");
     for (int i = 0; i < 1000 && jib_serial_get(cpu, &val) > 0; ++i) {
       memcpy(&c, &val, sizeof(c));
-      putchar(c);
+      mConsole.Write(&c, 1);
+      any_written = true;
+    }
+
+    if (any_written) {
+      //fflush(stdout);
     }
   }
 
@@ -99,6 +150,8 @@ CStdlibApp::TShutdownMode CKernel::Run(void) {
     jib_destroy(cpu);
     cpu = nullptr;
   }
+
+  s_kernel = nullptr;
 
   return ShutdownHalt;
 }

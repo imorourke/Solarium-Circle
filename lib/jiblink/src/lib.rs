@@ -5,24 +5,24 @@ extern crate alloc;
 /// cbindgen:ignore
 mod embed;
 
-/// cbindgen:ignore
+mod rtc_clock_dev;
 mod rtc_timer_dev;
 
 use alloc::{boxed::Box, rc::Rc, vec, vec::Vec};
 use core::{cell::RefCell, slice};
 use jib_computer_defs::{
     BOOTLOADER_START_ADDR, ComputerPram, DEVICE_HD_START_ADDR, DEVICE_START_ADDR, INIT_RO_LEN,
-    MEMORY_SIZE,
+    MEMORY_RW_SIZE, MEMORY_TOP,
 };
 use jib_cpu::{
     device::{
-        BlockDevice, DEVICE_MEM_SIZE, InterruptClockDevice, ProcessorDevice,
+        BlankDevice, BlockDevice, DEVICE_MEM_SIZE, InterruptClockDevice, ProcessorDevice,
         SerialInputOutputDevice,
     },
     memory::{ReadOnlySegment, ReadWriteSegment},
 };
 
-use crate::rtc_timer_dev::RtcTimerDevice;
+use crate::{rtc_clock_dev::RtcClockDevice, rtc_timer_dev::RtcTimerDevice};
 
 #[cfg(not(test))]
 #[panic_handler]
@@ -49,19 +49,29 @@ pub struct Computer {
     //os_image: Rc<RefCell<jib_cpu::device::BlockDevice>>,
 }
 
+#[repr(C)]
+#[derive(Default, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct ComputerTimestamp {
+    year: u32,
+    month: u32,
+    day0: u32,
+    hour: u32,
+    minute: u32,
+    second: u32,
+    timestamp_millis: u32,
+    elapsed: u64,
+}
+
 impl Computer {
     pub fn new(data: &[u8], bootloader: &[u8]) -> Self {
         let mut cpu = jib_cpu::cpu::Processor::default();
 
+        // Define the initial starting locations for the reset vectors
         let mut reset_vec_data: Vec<u8> = vec![0; INIT_RO_LEN as usize];
-
-        let start_loc = BOOTLOADER_START_ADDR;
-
-        for (i, x) in start_loc.to_be_bytes().iter().enumerate() {
+        for (i, x) in BOOTLOADER_START_ADDR.to_be_bytes().iter().enumerate() {
             reset_vec_data[i] = *x;
             reset_vec_data[i + core::mem::size_of::<u32>()] = *x;
         }
-
         assert!(reset_vec_data.len() == INIT_RO_LEN as usize);
 
         cpu.memory_add_segment(
@@ -70,11 +80,11 @@ impl Computer {
         )
         .expect("unable to allocate R/O memory");
 
+        assert!(MEMORY_TOP > INIT_RO_LEN);
+
         cpu.memory_add_segment(
             INIT_RO_LEN,
-            Rc::new(RefCell::new(ReadWriteSegment::new(
-                (MEMORY_SIZE - INIT_RO_LEN) as usize,
-            ))),
+            Rc::new(RefCell::new(ReadWriteSegment::new(MEMORY_RW_SIZE as usize))),
         )
         .expect("unable to allocate R/W memory");
 
@@ -85,18 +95,28 @@ impl Computer {
         let os_image = Rc::new(RefCell::new(BlockDevice::from_slice(data)));
 
         // Create processor devices
-        let proc_devs: [Rc<RefCell<dyn ProcessorDevice>>; 4] = [
+        let blank_dev = Rc::new(RefCell::new(BlankDevice));
+        let proc_devs: [Rc<RefCell<dyn ProcessorDevice>>; 5] = [
             serial_io.clone(),
             Rc::new(RefCell::new(ComputerPram::default())),
             Rc::new(RefCell::new(InterruptClockDevice::default())),
             Rc::new(RefCell::new(RtcTimerDevice::default())),
+            Rc::new(RefCell::new(RtcClockDevice::default())),
         ];
 
-        for (i, v) in proc_devs.iter().enumerate() {
-            cpu.memory_add_segment(DEVICE_START_ADDR + DEVICE_MEM_SIZE * i as u32, v.clone())
+        for i in 0..jib_computer_defs::DEVICE_COUNT {
+            let dev_loc = jib_computer_defs::DEVICE_START_ADDR + (i as u32) * DEVICE_MEM_SIZE;
+
+            let dev = if let Some(d) = proc_devs.get(i) {
+                cpu.device_add(d.clone())
+                    .expect("unable to add standard device");
+                d.clone()
+            } else {
+                blank_dev.clone()
+            };
+
+            cpu.memory_add_segment(dev_loc, dev)
                 .expect("unable to add standard device memory");
-            cpu.device_add(v.clone())
-                .expect("unable to add standard device");
         }
 
         // Setup block device
@@ -108,7 +128,10 @@ impl Computer {
         // Include bootloader
         cpu.memory_add_segment(
             BOOTLOADER_START_ADDR,
-            Rc::new(RefCell::new(ReadOnlySegment::new(bootloader.to_vec()))),
+            Rc::new(RefCell::new(ReadWriteSegment::new_reset(
+                bootloader.len(),
+                bootloader.into(),
+            ))),
         )
         .expect("unable to add bootloader");
 
@@ -153,7 +176,10 @@ pub extern "C" fn jib_current_pos(ptr: *const Computer) -> u32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn jib_step(ptr: *mut Computer) -> i32 {
     if let Some(comp) = unsafe { ptr.as_mut() } {
-        if comp.cpu.step().is_ok() { 0 } else { -1 }
+        match comp.cpu.step_no_catch() {
+            Ok(()) => 0,
+            Err(e) => panic!("{e}"),
+        }
     } else {
         -1
     }
@@ -163,7 +189,7 @@ pub extern "C" fn jib_step(ptr: *mut Computer) -> i32 {
 pub extern "C" fn jib_step_many(ptr: *mut Computer, count: u32) -> i32 {
     if let Some(comp) = unsafe { ptr.as_mut() } {
         for _ in 0..count {
-            if comp.cpu.step().is_err() {
+            if comp.cpu.step_no_catch().is_err() {
                 return -1;
             }
         }

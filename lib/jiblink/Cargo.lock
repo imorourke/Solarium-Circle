@@ -5,12 +5,12 @@ version = 4
 [[package]]
 name = "circ-buff"
 version = "0.1.0"
-source = "git+https://github.com/imorourke/Solarium.git#e6df84fd9fe509c3325b66c23607a30945003193"
+source = "git+https://github.com/imorourke/Solarium.git#9948fc89364c8b0cd2bfbc55604cf35925fbeffa"
 
 [[package]]
 name = "jib-computer-defs"
 version = "0.13.0"
-source = "git+https://github.com/imorourke/Solarium.git#e6df84fd9fe509c3325b66c23607a30945003193"
+source = "git+https://github.com/imorourke/Solarium.git#9948fc89364c8b0cd2bfbc55604cf35925fbeffa"
 dependencies = [
  "jib-cpu",
 ]
@@ -18,7 +18,7 @@ dependencies = [
 [[package]]
 name = "jib-cpu"
 version = "0.13.0"
-source = "git+https://github.com/imorourke/Solarium.git#e6df84fd9fe509c3325b66c23607a30945003193"
+source = "git+https://github.com/imorourke/Solarium.git#9948fc89364c8b0cd2bfbc55604cf35925fbeffa"
 dependencies = [
  "circ-buff",
 ]
