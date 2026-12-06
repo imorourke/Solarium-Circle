@@ -17,3 +17,7 @@ Copy both the firmware files by `circle-stdlib` to a FAT32 SD card partition, an
 ## Running
 
 Once installed, put the SD card into a Raspberry Pi and power on. Within ~10 seconds CB/OS should boot up and allow for USB text I/O with an HDMI monitor.
+
+## Testing and Debugging
+
+There is also a test program which runs on a desktop computer, allowing for debugging of the `jiblink` interface between C/C++ and Rust. This is located in the `test` folder. To run, enter the `test` directory and run `make`.

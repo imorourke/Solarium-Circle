@@ -16,6 +16,10 @@
 
 extern "C" void write_to_log(const char *msg) { std::cerr << msg << '\n'; }
 
+extern "C" void clear_screen() {
+  // Do Nothing
+}
+
 static const auto INIT_TIME = std::chrono::system_clock::now();
 
 extern "C" uint64_t circle_get_micros() {
