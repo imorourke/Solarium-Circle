@@ -31,6 +31,8 @@
 
 #include <circle/timer.h>
 
+#define USE_AUTO_CMD
+
 #ifdef USE_AUTO_CMD
 #include "auto_cmd.h"
 #endif

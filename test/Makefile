@@ -11,7 +11,7 @@ all: $(EXE_NAME)
 $(JIB_HDR): $(JIB_SRC)
 	cbindgen --output $(JIB_HDR) $(JIB_DIR)
 
-$(EXE_NAME): $(JIB_OBJ) $(JIB_HDR) $(SRC)
+$(EXE_NAME): $(JIB_OBJ) $(JIB_HDR) $(SRC) ../src/auto_cmd.h
 	g++ -g -o $(EXE_NAME) $(SRC) $(JIB_OBJ)
 
 $(JIB_OBJ): $(JIB_SRC)

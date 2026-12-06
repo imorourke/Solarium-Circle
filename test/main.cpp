@@ -14,6 +14,8 @@
 
 #include "jiblink.h"
 
+#define USE_AUTO_CMD
+
 #ifdef USE_AUTO_CMD
 #include "../src/auto_cmd.h"
 
