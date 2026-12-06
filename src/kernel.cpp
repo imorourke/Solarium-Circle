@@ -27,12 +27,20 @@
 
 #include <circle/timer.h>
 
-CKernel::CKernel(void)
-    : CStdlibAppStdio("jib"), m_USBHCI(&mInterrupt, &mTimer) {
-  mActLED.Blink(5); // show we are alive
+CKernel::CKernel()
+    : CStdlibAppStdio("jib") {
+  mActLED.Blink(5);
 }
 
+static CKernel *s_kernel{};
+
+uint64_t circle_get_micros() { return CTimer::GetClockTicks64(); }
+
 extern "C" void write_to_log(const char *msg) { printf("%s\n", msg); }
+
+extern "C" void clear_screen() {
+    s_kernel->ClearScreen();
+}
 
 std::vector<uint8_t> CKernel::read_file(const std::string &name) {
   FILE *fp = fopen(name.c_str(), "rb");
@@ -68,29 +76,11 @@ std::vector<uint8_t> CKernel::read_file(const std::string &name) {
   }
 }
 
-uint64_t circle_get_micros() { return CTimer::GetClockTicks64(); }
-
-static CKernel *s_kernel{};
-void CKernel::KeyPressedHandler(const char *pString) {
-  if (!s_kernel) {
-    return;
-  }
-
-  while (*pString) {
-    uint8_t var;
-    memcpy(&var, pString, sizeof(var));
-    if (0 != jib_serial_put(s_kernel->cpu, var)) {
-      s_kernel->mLogger.Write(s_kernel->GetKernelName(), LogError,
-                              "Unable add character");
-    } else {
-      putchar(*pString);
-      fflush(stdin);
-    }
-    ++pString;
-  }
+void CKernel::ClearScreen() {
+    mScreen.Initialize();
 }
 
-CStdlibApp::TShutdownMode CKernel::Run(void) {
+CStdlibApp::TShutdownMode CKernel::Run() {
   auto os_data = read_file("cbos/cbos.img");
   auto bootloader_data = read_file("cbos/bootloader.bin");
   s_kernel = this;
@@ -102,16 +92,6 @@ CStdlibApp::TShutdownMode CKernel::Run(void) {
   }
 
   mLogger.Write(GetKernelName(), LogNotice, "Jib CPU Initialized");
-
-  /*
-CUSBKeyboardDevice *pKeyboard =
-  (CUSBKeyboardDevice *)mDeviceNameService.GetDevice("ukbd1", FALSE);
-if (pKeyboard != nullptr) {
-pKeyboard->RegisterKeyPressedHandler(KeyPressedHandler);
-} else {
-mLogger.Write(GetKernelName(), LogWarning, "No keyboard found");
-}
-*/
 
   mScreen.Initialize();
   std::array<uint8_t, 256> input_buffer{};
@@ -152,6 +132,5 @@ mLogger.Write(GetKernelName(), LogWarning, "No keyboard found");
   }
 
   s_kernel = nullptr;
-
   return ShutdownHalt;
 }

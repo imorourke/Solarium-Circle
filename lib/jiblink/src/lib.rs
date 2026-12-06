@@ -43,6 +43,10 @@ fn panic(info: &core::panic::PanicInfo) -> ! {
     loop {}
 }
 
+unsafe extern "C" {
+    fn clear_screen();
+}
+
 pub struct Computer {
     cpu: jib_cpu::cpu::Processor,
     serial_io: Rc<RefCell<jib_cpu::device::SerialInputOutputDevice>>,
@@ -92,6 +96,9 @@ impl Computer {
 
         // Create common handles
         let serial_io = Rc::new(RefCell::new(SerialInputOutputDevice::new(512)));
+        serial_io
+            .borrow_mut()
+            .set_clear_func(Some(Box::new(|| unsafe { clear_screen() })));
         let os_image = Rc::new(RefCell::new(BlockDevice::from_slice(data)));
 
         // Create processor devices

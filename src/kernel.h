@@ -25,18 +25,17 @@
 
 class CKernel : public CStdlibAppStdio {
 public:
-  CKernel(void);
+  CKernel();
 
-  TShutdownMode Run(void);
+  TShutdownMode Run();
+
+  void ClearScreen();
 
 private:
   std::vector<uint8_t> read_file(const std::string &name);
 
-  static void KeyPressedHandler(const char *pString);
-
 private:
   Computer *cpu;
-  CUSBHCIDevice m_USBHCI;
 };
 
 #endif
